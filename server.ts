@@ -121,7 +121,7 @@ const HTML_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
 };
 
-const PASSWORD_HASH = "1779c0ce5c9ca5c69110d3853843a70e797bf3264fbeafa6c65de398fb423b4c";
+const PASSWORD_HASH = "e45a75946dfd565c118d6a8c1f6d35a53add22e4f2f0582166cc9ef83b58106c";
 
 // Sessions live in KV, not in memory. Deno Deploy starts and stops isolates
 // freely and runs several at once, so an in-memory Set meant everyone was
