@@ -1241,6 +1241,7 @@ const GAMES = [
   { id: "drifthunters", name: "Drift Hunters", desc: "drift and upgrade", icon: true },
   { id: "driftboss", name: "Drift Boss", desc: "drift to survive", icon: true },
   { id: "drivemad", name: "Drive Mad", desc: "crazy driving physics", icon: true },
+  { id: "snowrider", name: "Snow Rider", desc: "sled down the hill, dodge the obstacles", icon: false },
   { id: "escaperoad", name: "Escape Road", desc: "outrun the cops", icon: true },
   { id: "escaperoad2city", name: "Escape Road City 2", desc: "lose the cops downtown", icon: false },
   { id: "escaperoad3", name: "Escape Road 3", desc: "the chase goes on", icon: true },
