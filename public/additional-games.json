@@ -1,5 +1,12 @@
 [
   {
+    "id": "powderrun",
+    "name": "Powder Run",
+    "desc": "3D penguin sledding, made for the hub",
+    "icon": true,
+    "tier": "full"
+  },
+  {
     "id": "snake",
     "name": "Snake",
     "desc": "Classic snake game",

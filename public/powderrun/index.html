@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Powder Run</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#14213d;--snow:#f7fbff;--hot:#ff5a36;--hot-dark:#c93c1c;--gold:#ffc72e;
+ --font:"Avenir Next Rounded","Arial Rounded MT Bold","Nunito","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#d3ebfa;color:var(--ink);font-family:var(--font);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.chip{background:var(--snow);border-radius:12px;padding:8px 14px;font-weight:800;box-shadow:0 3px 0 rgba(20,33,61,.22)}
+#hud{position:fixed;left:16px;right:16px;top:max(14px,env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#score{font-size:clamp(34px,6vw,54px);line-height:1;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(20,33,61,.45),0 0 14px rgba(20,33,61,.25);font-variant-numeric:tabular-nums;margin-right:auto}
+#hud button{pointer-events:auto;width:44px;height:44px;padding:0;display:grid;place-items:center}
+#hud svg,.present svg{width:22px;height:22px;display:block}
+.present{display:inline-flex;align-items:center;gap:7px;height:44px;font-variant-numeric:tabular-nums}
+#pop{position:fixed;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(20px,4vw,30px);color:#fff;text-shadow:0 2px 0 rgba(20,33,61,.5);opacity:0;pointer-events:none}
+#pop.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(12px)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:24px clamp(20px,7vw,96px)}
+h1{margin:0;font-size:clamp(50px,11vw,124px);line-height:.84;font-weight:900;letter-spacing:-.035em;color:var(--ink);text-shadow:0 4px 0 #fff}
+h2{margin:0;font-size:clamp(34px,7vw,64px);line-height:1;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(20,33,61,.4)}
+.big{background:var(--hot);color:#fff;font-size:24px;font-weight:900;padding:15px 40px;border-radius:16px;box-shadow:0 6px 0 var(--hot-dark);transition:transform .08s,box-shadow .08s}
+.big:active{transform:translateY(5px);box-shadow:0 1px 0 var(--hot-dark)}
+.big:disabled{background:#8794ae;box-shadow:0 6px 0 #65718a;cursor:default}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.picker{display:flex;align-items:center;gap:4px;background:var(--snow);border-radius:16px;padding:5px;box-shadow:0 3px 0 rgba(20,33,61,.22)}
+.picker button{width:44px;height:44px;border-radius:12px;background:#dbe8f7;font-size:20px;font-weight:900}
+.picker div{width:166px;text-align:center;font-weight:900;line-height:1.2}
+.picker small{display:block;font-weight:700;color:#4b5a7a}
+.hint{font-weight:700;background:rgba(20,33,61,.72);color:#fff;border-radius:10px;padding:8px 12px;margin:0;max-width:40ch;line-height:1.45}
+#over,#pause{background:rgba(20,33,61,.38);align-items:center;text-align:center}
+#stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#stats b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+#touch{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;padding:14px max(14px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom));pointer-events:none}
+#touch div{display:flex;gap:12px}
+#touch button{pointer-events:auto;width:76px;height:76px;border-radius:22px;background:rgba(247,251,255,.78);font-size:28px;font-weight:900;touch-action:none}
+#touch button.on{background:var(--gold)}
+@media (max-width:640px),(max-height:480px){.panel{gap:11px}#menu{justify-content:flex-end;padding-bottom:max(26px,env(safe-area-inset-bottom))}#menu h1{position:absolute;top:74px;left:20px}}
+@media (max-height:480px){#menu h1{font-size:52px}}
+@media (prefers-reduced-motion:reduce){#pop.go{animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Powder Run game"></canvas>
+<div id="hud">
+  <div id="score" hidden>0</div>
+  <span class="chip present" style="margin-left:auto"><svg viewBox="0 0 22 22" aria-hidden="true"><path fill="#e8394d" d="M2 8h18v4H2zM3 13h16v8H3z"/><path fill="#ffc72e" d="M9.5 8h3v13h-3zM11 8C5 8 5 2 8 2c2 0 3 3 3 6 0-3 1-6 3-6 3 0 3 6-3 6z"/></svg><span id="gifts" aria-label="Gifts">0</span></span>
+  <button class="chip" id="mute" aria-label="Sound"></button>
+  <button class="chip" id="stop" aria-label="Pause" hidden><svg viewBox="0 0 22 22"><path fill="currentColor" d="M5 3h4v16H5zM13 3h4v16h-4z"/></svg></button>
+</div>
+<div id="pop" aria-live="polite"></div>
+<div id="touch" hidden><div><button id="tl" aria-label="Steer left">◀</button><button id="tr" aria-label="Steer right">▶</button></div><button id="tj" aria-label="Jump">▲</button></div>
+
+<section class="panel" id="menu">
+  <h1>Powder<br>Run</h1>
+  <div class="row">
+    <div class="picker"><button id="prev" aria-label="Previous sled">◀</button><div><span id="sledName"></span><small id="sledInfo"></small></div><button id="next" aria-label="Next sled">▶</button></div>
+    <button class="big" id="play">Play</button>
+  </div>
+  <p class="hint" id="how"></p>
+</section>
+
+<section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="big" id="resume">Keep going</button><button class="chip" id="quit">Quit run</button></div></section>
+
+<section class="panel" id="over" hidden>
+  <h2 id="why">Wipeout!</h2>
+  <div id="stats"><span class="chip"><b id="oScore">0</b>score</span><span class="chip"><b id="oBest">0</b>best</span><span class="chip"><b id="oGifts">0</b>gifts found</span></div>
+  <div class="row"><button class="big" id="again">Go again</button><button class="chip" id="home">Sleds</button></div>
+</section>
+<script src="sim.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
