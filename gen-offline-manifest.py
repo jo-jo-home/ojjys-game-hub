@@ -168,6 +168,7 @@ TIERS = {
     # Built-in parks work offline on WebGPU devices; community maps and rooms
     # still need their external services.
     "skate3": "partial",
+    "snowrider": "partial",
     "spacewaves": "full",
     "stickmanhook": "full",
     "subwayssurfersny": "full",
