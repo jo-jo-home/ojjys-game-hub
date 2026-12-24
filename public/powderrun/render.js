@@ -364,11 +364,12 @@ void main(){ vec3 p=aP.xyz; if(uWrap>.5){ p=mod(aP.xyz+uMove.xyz,vec3(44.,22.,60
 
       // camera
       const c = v.crash, shake = c && !v.calm ? Math.max(0, 0.5 - c) * 0.5 : 0;
-      let ex = g.x * 0.78 + Math.sin(T * 71) * shake, ey = 3.5 + g.y * 0.35 + Math.sin(T * 93) * shake, ez = 6.6;
+      const tall = Math.max(0, Math.min(1, (1.1 - aspect) / 0.6)); // upright phones: sit further back to see the sides
+      let ex = g.x * (0.78 + tall * 0.1) + Math.sin(T * 71) * shake, ey = 3.5 + tall * 1.5 + g.y * 0.35 + Math.sin(T * 93) * shake, ez = 6.6 + tall * 3;
       let tx = g.x * 0.9, ty = 1.1 + g.y * 0.3, tz = -8;
       if (v.menu) { ex = 3.1 + Math.sin(T * 0.3) * 0.5; ey = 1.9; ez = -4.6; tx = aspect > 1.9 ? 2.5 : aspect > 1 ? 1.5 : 0; ty = aspect > 1 ? 1 : 0.1; tz = 0; }
       const roll = v.calm || v.menu ? 0 : -g.vx * 0.006;
-      const fov = (aspect < 1 ? 1.25 : 1.02) + (v.calm ? 0 : (g.speed - 17) * 0.006), f = 1 / Math.tan(fov / 2), near = 0.3, far = 260;
+      const fov = (1.02 + tall * 0.33) + (v.calm ? 0 : (g.speed - 17) * 0.006), f = 1 / Math.tan(fov / 2), near = 0.3, far = 260;
       this.P.fill(0);
       this.P[0] = f / aspect; this.P[5] = f; this.P[10] = (far + near) / (near - far); this.P[11] = -1; this.P[14] = 2 * far * near / (near - far);
       const F = [ex - tx, ey - ty, ez - tz], fl = Math.hypot(...F); F.forEach((q, i) => F[i] = q / fl);

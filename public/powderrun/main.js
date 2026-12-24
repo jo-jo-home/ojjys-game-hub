@@ -56,7 +56,7 @@
     return;
   }
   let state = "menu", game = new Game(1), pick = save.sled, crashTime = 0, acc = 0, last = 0, clock = 0, lean = 0, pitch = 0, streak = 0, streakAt = 0, shown = -1;
-  const keys = { left: false, right: false }, touch = { left: false, right: false };
+  const keys = { left: false, right: false }, touch = { dir: 0 };
   let jump = false, touching = matchMedia("(pointer: coarse)").matches;
 
   function pop(text) { const p = $("pop"); p.textContent = text; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go"); }
@@ -67,7 +67,7 @@
     const p = $("play");
     p.textContent = own ? "Play" : save.gifts >= s.cost ? "Unlock" : `${s.cost - save.gifts} more gifts`;
     p.disabled = !own && save.gifts < s.cost;
-    $("how").textContent = (touching ? "Use the arrows to steer and ▲ to jump." : "Steer with ← → or A D. Jump with Space, ↑ or W.") + (save.best ? ` Best score: ${save.best}.` : " Dodge trees, jump logs, grab gifts.");
+    $("how").textContent = (touching ? "Drag to steer and flick up to jump, or use the buttons." : "Steer with ← → or A D. Jump with Space, ↑ or W.") + (save.best ? ` Best score: ${save.best}.` : " Dodge trees, jump logs, grab gifts.");
   }
   function show(next) {
     state = next;
@@ -75,8 +75,8 @@
     const live = next === "play";
     $("score").hidden = next === "menu"; $("stop").hidden = !live; $("touch").hidden = !(live && touching);
     $("gifts").textContent = save.gifts + (next === "play" || next === "pause" ? game.gifts : 0);
-    keys.left = keys.right = touch.left = touch.right = jump = false;
-    for (const id of ["tl", "tr", "tj"]) $(id).classList.remove("on");
+    keys.left = keys.right = jump = false;
+    fingers.clear(); steerTouch();
     if (next === "menu") drawMenu();
   }
   function start() {
@@ -140,14 +140,44 @@
   addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch" && !touching) { touching = true; if (state === "play") $("touch").hidden = false; if (state === "menu") drawMenu(); }
   });
-  function hold(id, on, off) {
-    const b = $(id), end = () => { b.classList.remove("on"); off(); };
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.classList.add("on"); on(); });
-    for (const t of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(t, end);
+  // Touch: each finger is a steer pad, a jump, or a drag. The pad follows the
+  // thumb, so sliding from one arrow to the other works without lifting.
+  const fingers = new Map(), DRAG = 42, FLICK = 34;
+  function steerTouch() {
+    let d = 0;
+    for (const f of fingers.values()) if (f.dir) d = f.dir;
+    touch.dir = d;
+    $("tl").classList.toggle("on", d < -0.3); $("tr").classList.toggle("on", d > 0.3);
+    $("tj").classList.toggle("on", [...fingers.values()].some((f) => f.mode === "jump"));
   }
-  hold("tl", () => touch.left = true, () => touch.left = false);
-  hold("tr", () => touch.right = true, () => touch.right = false);
-  hold("tj", () => jump = true, () => {});
+  function padDir(x) { const r = $("tl").parentNode.getBoundingClientRect(); return x < r.left + r.width / 2 ? -1 : 1; }
+  addEventListener("pointerdown", (e) => {
+    if (state !== "play" || !game.alive || !(e.target instanceof Element) || e.target.closest("#hud")) return;
+    const pad = e.target.closest("#touch");
+    if (!pad && e.pointerType === "mouse") return;
+    e.preventDefault();
+    const near = (el, m) => { const r = el.getBoundingClientRect(); return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m; };
+    const f = { mode: "drag", x: e.clientX, y: e.clientY, dir: 0 };
+    if (near($("tj"), 14)) { f.mode = "jump"; jump = true; }
+    else if (near($("tl").parentNode, 18)) { f.mode = "pad"; f.dir = padDir(e.clientX); }
+    fingers.set(e.pointerId, f); steerTouch();
+  });
+  addEventListener("pointermove", (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    if (f.mode === "pad") f.dir = padDir(e.clientX);
+    else if (f.mode === "drag") {
+      const dx = e.clientX - f.x;
+      if (Math.abs(dx) > DRAG) f.x = e.clientX - Math.sign(dx) * DRAG; // so turning back is instant
+      f.dir = Math.max(-1, Math.min(1, (e.clientX - f.x) / DRAG));
+      if (Math.abs(f.dir) < 0.12) f.dir = 0;
+      if (f.y - e.clientY > FLICK) { jump = true; f.y = e.clientY; }
+      else if (e.clientY > f.y) f.y = e.clientY;
+    }
+    steerTouch();
+  });
+  for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => { if (fingers.delete(e.pointerId)) steerTouch(); });
+  for (const t of ["gesturestart", "dblclick"]) document.addEventListener(t, (e) => e.preventDefault()); // no accidental zoom on iPhone
   addEventListener("contextmenu", (e) => e.preventDefault());
   addEventListener("blur", pause);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (ac) ac.suspend().catch(() => {}); } else if (ac) ac.resume().catch(() => {}); });
@@ -177,6 +207,7 @@
       $("why").textContent = record ? "New best!" : WHY[e.kind];
       $("oScore").textContent = game.score; $("oBest").textContent = save.best; $("oGifts").textContent = game.gifts;
       $("stop").hidden = $("touch").hidden = true;
+      if (touching && navigator.vibrate) navigator.vibrate(60);
     }
   }
 
@@ -197,7 +228,7 @@
     if (state !== "pause") clock += dt;
     if (moving && game.alive) {
       acc += dt;
-      const dir = (keys.right || touch.right ? 1 : 0) - (keys.left || touch.left ? 1 : 0);
+      const dir = touch.dir || (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       while (acc >= STEP && game.alive) { game.step(STEP, { dir, jump }); jump = false; acc -= STEP; }
       for (const e of game.events) react(e);
       game.events.length = 0;
